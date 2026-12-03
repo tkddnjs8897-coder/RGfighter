@@ -66,6 +66,7 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .next{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .next button{display:block;width:100%;max-width:728px;margin:0 auto;padding:15px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
 .next button:disabled{opacity:.4}
+.num{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:17px;font-family:inherit}
 .mine{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 6px}
 /* results */
 #results h2.title{font-size:20px;margin:26px 0 4px}
@@ -192,8 +193,7 @@ const STEPS=[
          ["rel","🛡️","고장 안 나는 차","신뢰성이 최고"],["comfort","🛋️","승차감·편의","오래 타도 안 피곤"]]},
  {id:"km",title:"하루에 얼마나 타요?",sub:"출퇴근 왕복 기준",
    opts:[["10","🏘️","10km 이하","가까운 거리"],["25","🚗","~30km","보통 출퇴근"],["45","🛣️","~60km","좀 먼 편"],["80","🚄","~100km","꽤 장거리"],["130","🌏","100km 이상","거의 로드트립"]]},
- {id:"bud",title:"예산은 어느 정도?",sub:"차 값 기준 (세금·보험 별도)",
-   opts:[["600,1200","💵","~1,200만","첫차·세컨카"],["1200,2200","💴","1,200~2,200만","가성비 구간"],["2200,3200","💶","2,200~3,200만","중형급"],["3200,4500","💷","3,200~4,500만","좋은 차 구간"],["4500,6500","💎","4,500~6,500만","프리미엄"],["6500,10000","👑","6,500만 이상","드림카"]]},
+ {id:"fin",custom:true,title:"내 자본이랑 대출은 얼마?",sub:"차값 + 취등록세·이전비를 합쳐 계산해요. 단위: 만원"},
  {id:"pax",title:"보통 몇 명이 타요?",sub:"",
    opts:[["2","🙋","1~2명","혼자 또는 둘이"],["4","👥","3~4명","가끔 동승"],["5","👨‍👩‍👧‍👦","5명 이상","가족 풀탑승"]]},
  {id:"origin",title:"국산 vs 수입?",sub:"",
@@ -215,6 +215,7 @@ function showStep(){
   $("nextBar").hidden=!st.multi;
   const sel=A[st.id];
   const box=$("stepBox");
+  if(st.custom){ showFinance(st); return; }
   box.innerHTML=`<div class="step"><h1>${st.title}</h1><p class="sub">${st.sub||""}</p><div class="opts ${st.opts.length%2&&!st.multi&&st.opts.length<4?"one":""}" id="opts"></div></div>`;
   const wrap=$("opts");
   st.opts.forEach(o=>{
@@ -238,6 +239,29 @@ function showStep(){
   if(st.multi) $("nextBtn").disabled=!(sel&&sel.length);
   window.scrollTo(0,0);
 }
+function pmt(P,rate,n){ if(P<=0) return 0; const r=rate/100/12; return r===0?P/n:P*r/(1-Math.pow(1+r,-n)); }
+function showFinance(st){
+  A.cap=A.cap??1000; A.loan=A.loan??2000; A.term=A.term??36; A.rate=A.rate??7.5;
+  $("nextBar").hidden=false;
+  $("stepBox").innerHTML=`<div class="step"><h1>${st.title}</h1><p class="sub">${st.sub}</p>
+   <div class="card" style="margin:0">
+    <div class="field"><div class="lbl"><span>내 자본 (현금)</span><output>만원</output></div><input class="num" id="cap" type="number" inputmode="numeric" min="0" step="100"></div>
+    <div class="field"><div class="lbl"><span>대출 가능/희망 금액</span><output>만원</output></div><input class="num" id="loan" type="number" inputmode="numeric" min="0" step="100"></div>
+    <div class="field"><div class="lbl"><span>대출 기간</span></div><div class="chips" id="term"></div></div>
+    <div class="field"><div class="lbl"><span>연 금리</span><output>%</output></div><input class="num" id="rate" type="number" inputmode="decimal" min="0" max="25" step="0.1"></div>
+    <div class="summary" id="finSum"></div></div></div>`;
+  $("cap").value=A.cap; $("loan").value=A.loan; $("rate").value=A.rate;
+  const upd=()=>{
+    A.cap=Math.max(0,+$("cap").value||0); A.loan=Math.max(0,+$("loan").value||0); A.rate=clamp(+$("rate").value||0,0,25);
+    const g=$("term"); g.innerHTML="";
+    [12,24,36,48,60].forEach(t=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t+"개월";b.setAttribute("aria-pressed",String(A.term===t));b.onclick=()=>{A.term=t;upd();};g.appendChild(b);});
+    const total=A.cap+A.loan, price=Math.floor(total/1.08), m=pmt(A.loan,A.rate,A.term);
+    $("finSum").innerHTML=`총 <b>${fmt(total)}만원</b> 동원 가능 → 취등록세 등(약 8%) 빼면 <b>차값 약 ${fmt(price)}만원</b>까지.<br>대출 ${fmt(A.loan)}만원 × ${A.term}개월 → 월 상환 약 <b>${m.toFixed(1)}만원</b> (원리금균등)`;
+    $("nextBtn").disabled=total<=0;
+  };
+  ["cap","loan","rate"].forEach(id=>$(id).addEventListener("input",upd));
+  upd(); window.scrollTo(0,0);
+}
 $("nextBtn").onclick=()=>{stepIdx++;showStep();};
 $("back").onclick=()=>{ if(stepIdx>0){stepIdx--;showStep();} };
 
@@ -257,7 +281,8 @@ function buildState(){
   S.fuels=f;
   S.km=+(A.km||40);
   if(S.km>=80){S.uses.push("장거리");S.road="hwy";S.econ=Math.max(S.econ,4);S.comfort=Math.max(S.comfort,4);}
-  const [lo,hi2]=(A.bud||"2000,4000").split(",").map(Number); S.budMin=lo;S.budMax=hi2;
+  S.cap=A.cap??1000; S.loan=A.loan??2000; S.term=A.term??36; S.rate=A.rate??7.5;
+  S.budMax=Math.max(300,Math.floor((S.cap+S.loan)/1.08)); S.budMin=Math.round(S.budMax*0.55);
   S.pax=A.pax||"2"; S.origin=A.origin||"any"; S.charge=A.charge||"no";
 }
 
@@ -337,7 +362,12 @@ function evalCar(c){
   if(S.pax==="5"&&c.sp<8) cons.push("5인 풀탑승 시 뒷자리·트렁크 여유는 빠듯");
   if(c.f==="LPG") cons.push("연비가 낮아 LPG 값이 싸도 거리 길면 체감 이득 적음");
 
-  return {c,score,attr,fuel,tax,maint,total,priceTag,cons,why};
+  const tr=c.t==="경차"?0.03:0.08;
+  const payFor=p=>{const cost=p*(1+tr), need=Math.min(Math.max(0,cost-S.cap),S.loan); return {cost,need,short:Math.max(0,cost-S.cap-S.loan),pay:pmt(need,S.rate,S.term)};};
+  const fLo=payFor(c.p[0]), fMid=payFor(mid), fHi=payFor(c.p[1]);
+  if(fMid.short>0) cons.push(`중간 시세 기준 자금이 약 ${Math.round(fMid.short)}만원 부족 — 낮은 가격대 매물 위주로 보세요`);
+  if(fMid.pay>=60 && S.loan>0) cons.push("월 상환 부담이 큼 — 대출 기간을 늘리거나 자본을 더 보태는 것 고려");
+  return {c,score,attr,fuel,tax,maint,total,priceTag,cons,why,fin:{lo:fLo,mid:fMid,hi:fHi,tr}};
 }
 
 /* ---------- 렌더 ---------- */
@@ -364,6 +394,10 @@ function render(){
       <div class="tags"><span class="tag">${c.o}</span><span class="tag">${c.t}</span><span class="tag">${c.f}</span></div>
       <div class="cost">월 예상 유지비 <b>약 ${Math.round(r.total)}만원</b><br>
         <span style="color:var(--sub);font-size:13px">연료 ${Math.round(r.fuel)} + 세금·보험 ${Math.round(r.tax)} + 정비 ${Math.round(r.maint)} (만원/월)</span></div>
+      <div class="cost fin">💳 중간 시세 기준 총 <b>${fmt(Math.round(r.fin.mid.cost))}만원</b> (취등록세 등 ${Math.round(r.fin.tr*100)}% 포함)<br>
+        내 자본 ${fmt(Math.round(r.fin.mid.cost-r.fin.mid.need-r.fin.mid.short))}만 + 대출 ${fmt(Math.round(r.fin.mid.need))}만 → 월 상환 <b>${r.fin.mid.pay.toFixed(1)}만원</b>
+        <span style="color:var(--sub);font-size:13px">(가격대 따라 ${r.fin.lo.pay.toFixed(0)}~${r.fin.hi.pay.toFixed(0)}만)</span><br>
+        <b style="color:var(--accent)">월 총 부담 약 ${Math.round(r.fin.mid.pay+r.total)}만원</b> <span style="color:var(--sub);font-size:13px">(상환 + 유지비)</span></div>
       <div class="bars">${bars}</div>
       <ul class="why">${r.why.map(t=>`<li>${t}</li>`).join("")}${r.cons.map(t=>`<li class="bad">${t}</li>`).join("")}</ul>`;
     list.appendChild(el);
@@ -381,7 +415,7 @@ function finish(){
   const monthKm=S.km*S.days*4.33;
   $("stepBox").innerHTML=`<div class="step" style="padding-bottom:40px">
     <h1>🎉 최종 추천</h1>
-    <div class="mine">${w.map(x=>names[x]).join(" · ")} / 하루 ${S.km}km(월 약 ${fmt(Math.round(monthKm/10)*10)}km) / 예산 ${manwon(S.budMin)}~${manwon(S.budMax)}원</div>
+    <div class="mine">${w.map(x=>names[x]).join(" · ")} / 하루 ${S.km}km(월 약 ${fmt(Math.round(monthKm/10)*10)}km) / 자본 ${fmt(S.cap)}만 + 대출 ${fmt(S.loan)}만(${S.term}개월·${S.rate}%) → 차값 한도 약 ${fmt(S.budMax)}만원</div>
     <div class="count" id="count"></div><div id="list"></div>
     <button class="more" id="more" hidden>다음 5대 더 보기</button>
     <button class="more" id="restart" style="border-style:solid">🔄 처음부터 다시</button>
