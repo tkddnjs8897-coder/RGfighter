@@ -46,6 +46,27 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 @media(max-width:420px){.row2{grid-template-columns:1fr}}
 .summary{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:10px}
 .summary b{color:var(--accent)}
+
+.wrap{min-height:100vh}
+.topbar{display:flex;align-items:center;gap:12px;padding:16px 0 4px}
+.back{border:0;background:none;color:var(--ink);font-size:22px;cursor:pointer;width:36px;height:36px;border-radius:10px}
+.back[hidden]{visibility:hidden;display:block}
+.prog{flex:1;height:6px;border-radius:3px;background:var(--bar);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.step{animation:in .25s ease;padding:22px 0 110px}
+@keyframes in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.step h1{font-size:25px;line-height:1.3;margin:0 0 6px}
+.step p.sub{margin:0 0 20px;color:var(--sub);font-size:15px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts.one{grid-template-columns:1fr}
+.opt{text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px;font-family:inherit;cursor:pointer;font-size:16px;font-weight:700;min-height:68px}
+.opt small{display:block;font-weight:400;color:var(--sub);font-size:12.5px;margin-top:2px}
+.opt .em{font-size:22px;display:block;margin-bottom:4px}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.next{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.next button{display:block;width:100%;max-width:728px;margin:0 auto;padding:15px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
+.next button:disabled{opacity:.4}
+.mine{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 6px}
 /* results */
 #results h2.title{font-size:20px;margin:26px 0 4px}
 .count{color:var(--sub);font-size:14px;margin-bottom:6px}
@@ -83,86 +104,15 @@ ul.why li.bad{color:var(--sub)}
 .bottombar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
 .bottombar button{display:block;width:100%;max-width:728px;margin:0 auto;padding:14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
 .reset{background:none;border:0;color:var(--sub);text-decoration:underline;cursor:pointer;font-size:13px;font-family:inherit;padding:6px 0}
+
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>🚗 내 중고차 찾기</h1>
-    <p>출퇴근 거리, 가오, 예산을 알려주면 나한테 맞는 차를 순위로 뽑아줘요.</p>
-  </header>
-
-  <div class="card presets">
-    <h2>빠른 시작 <small>누르면 조건이 한 번에 세팅돼요</small></h2>
-    <div class="chips" id="presets"></div>
-  </div>
-
-  <div class="card">
-    <h2>💰 예산</h2>
-    <div class="field">
-      <div class="lbl"><span>최소</span><output id="o-budMin"></output></div>
-      <input type="range" id="budMin" min="500" max="9000" step="100">
-    </div>
-    <div class="field">
-      <div class="lbl"><span>최대</span><output id="o-budMax"></output></div>
-      <input type="range" id="budMax" min="600" max="10000" step="100">
-      <div class="hint">차 값만 기준이에요. 취등록세·보험 등은 별도.</div>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>🛣️ 운행 패턴</h2>
-    <div class="field">
-      <div class="lbl"><span>하루 주행거리 (왕복)</span><output id="o-km"></output></div>
-      <input type="range" id="km" min="5" max="200" step="5">
-    </div>
-    <div class="row2">
-      <div class="field">
-        <div class="lbl"><span>주 운행일</span></div>
-        <div class="chips" id="days"></div>
-      </div>
-      <div class="field">
-        <div class="lbl"><span>주로 다니는 길</span></div>
-        <div class="chips" id="road"></div>
-      </div>
-    </div>
-    <div class="field">
-      <div class="lbl"><span>용도 <small style="font-weight:400;color:var(--sub)">(복수 선택)</small></span></div>
-      <div class="chips" id="uses"></div>
-    </div>
-    <div class="field">
-      <div class="lbl"><span>보통 타는 인원</span></div>
-      <div class="chips" id="pax"></div>
-    </div>
-    <div class="summary" id="summary"></div>
-  </div>
-
-  <div class="card">
-    <h2>⚖️ 뭐가 중요해요? <small>1(별로) ~ 5(매우)</small></h2>
-    <div id="sliders"></div>
-  </div>
-
-  <div class="card">
-    <h2>🔎 취향 필터 <small>안 고르면 전부 포함</small></h2>
-    <div class="field"><div class="lbl"><span>연료</span></div><div class="chips" id="fuels"></div></div>
-    <div class="field"><div class="lbl"><span>차종</span></div><div class="chips" id="bodies"></div></div>
-    <div class="row2">
-      <div class="field"><div class="lbl"><span>국산 / 수입</span></div><div class="chips" id="origin"></div></div>
-      <div class="field"><div class="lbl"><span>집·회사 전기 충전</span></div><div class="chips" id="charge"></div></div>
-    </div>
-    <button class="reset" id="reset">조건 초기화</button>
-  </div>
-
-  <section id="results">
-    <h2 class="title">추천 순위</h2>
-    <div class="count" id="count"></div>
-    <div id="list"></div>
-    <button class="more" id="more" hidden>다음 5대 더 보기</button>
-    <p class="note">※ 가격은 최근 중고 시장의 대략적인 범위(만원)를 바탕으로 한 참고값이에요. 연식·주행거리·옵션에 따라 크게 달라지니 엔카·K Car 등에서 실제 매물을 꼭 확인하세요. 연료비는 휘발유 1,680원 / 경유 1,520원 / LPG 1,050원 / 전기 집·회사 170원, 외부 380원(kWh) 기준 추정입니다.</p>
-  </section>
+  <div class="topbar"><button class="back" id="back" aria-label="이전">‹</button><div class="prog"><i id="prog"></i></div></div>
+  <div id="stepBox"></div>
 </div>
-
-<div class="bottombar"><button id="goResults">추천 결과 보기 ↓</button></div>
+<div class="next" id="nextBar" hidden><button id="nextBtn">다음</button></div>
 
 <script>
 /* ---------- 차량 데이터 ----------
@@ -224,92 +174,91 @@ const CARS = [
 const FUEL_PRICE = {"가솔린":1680,"하이브리드":1680,"디젤":1520,"LPG":1050};
 const EV_HOME = 170, EV_PUBLIC = 380;
 
-const DEFAULTS = {budMin:2000,budMax:4000,km:40,days:5,road:"mix",uses:["출퇴근"],pax:"2",
-  gao:3,econ:3,comfort:3,fun:2,rel:3,fuels:[],bodies:[],origin:"any",charge:"no"};
-let S = Object.assign({}, DEFAULTS);
-let shown = 5;
 
-const SLIDERS = [
- {k:"gao",   name:"가오 (남들이 보는 눈)", lv:["신경 안 써요","조금","적당히","꽤 중요","가오가 곧 인생"]},
- {k:"econ",  name:"연비·유지비",         lv:["상관없음","조금","적당히","꽤 중요","돈 새는 건 못 참음"]},
- {k:"comfort",name:"승차감·편의",         lv:["상관없음","조금","적당히","꽤 중요","최우선"]},
- {k:"fun",   name:"운전 재미 (주행 성능)", lv:["상관없음","조금","적당히","꽤 중요","달리는 맛이 전부"]},
- {k:"rel",   name:"고장 걱정 없는 신뢰성", lv:["상관없음","조금","적당히","꽤 중요","절대 안 고장나야 함"]}
+const BASE={budMin:2000,budMax:4000,km:40,days:5,road:"mix",uses:["출퇴근"],pax:"2",gao:2,econ:2,comfort:2,fun:2,rel:2,fuels:[],bodies:[],origin:"any",charge:"no"};
+let S=JSON.parse(JSON.stringify(BASE)), A={}; // A: 답변
+let shown=5;
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("ko-KR");
+const manwon=n=>n>=10000?(n/10000).toFixed(1).replace(/\.0$/,"")+"억":fmt(Math.round(n))+"만";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- 질문 단계 ---------- */
+const STEPS=[
+ {id:"want",multi:true,title:"어떤 차가 끌려요?",sub:"여러 개 골라도 돼요",
+   opts:[["gao","😎","가오","남들이 쳐다보는 차"],["commute","🧾","출퇴근 가성비","연비·유지비 최우선"],
+         ["ev","⚡","전기차","충전 싸고 조용"],["hybrid","🌿","하이브리드","기름값 아끼기"],
+         ["family","👨‍👩‍👧","패밀리","넓고 편한 차"],["fun","🏁","달리는 재미","운전이 즐거운 차"],
+         ["rel","🛡️","고장 안 나는 차","신뢰성이 최고"],["comfort","🛋️","승차감·편의","오래 타도 안 피곤"]]},
+ {id:"km",title:"하루에 얼마나 타요?",sub:"출퇴근 왕복 기준",
+   opts:[["10","🏘️","10km 이하","가까운 거리"],["25","🚗","~30km","보통 출퇴근"],["45","🛣️","~60km","좀 먼 편"],["80","🚄","~100km","꽤 장거리"],["130","🌏","100km 이상","거의 로드트립"]]},
+ {id:"bud",title:"예산은 어느 정도?",sub:"차 값 기준 (세금·보험 별도)",
+   opts:[["600,1200","💵","~1,200만","첫차·세컨카"],["1200,2200","💴","1,200~2,200만","가성비 구간"],["2200,3200","💶","2,200~3,200만","중형급"],["3200,4500","💷","3,200~4,500만","좋은 차 구간"],["4500,6500","💎","4,500~6,500만","프리미엄"],["6500,10000","👑","6,500만 이상","드림카"]]},
+ {id:"pax",title:"보통 몇 명이 타요?",sub:"",
+   opts:[["2","🙋","1~2명","혼자 또는 둘이"],["4","👥","3~4명","가끔 동승"],["5","👨‍👩‍👧‍👦","5명 이상","가족 풀탑승"]]},
+ {id:"origin",title:"국산 vs 수입?",sub:"",
+   opts:[["any","🤷","상관없어요",""],["국산","🇰🇷","국산만","정비·부품 걱정 없이"],["수입","🌍","수입만","수입차 감성"]]},
+ {id:"charge",title:"집·회사에 충전할 수 있어요?",sub:"전기차를 고르셨어요. 충전 환경에 따라 비용이 크게 달라져요.",cond:()=>A.want&&A.want.includes("ev"),
+   opts:[["yes","🔌","가능해요","집·회사 완속 충전"],["no","⛽","불가능/모르겠어요","외부 충전 위주"]]}
 ];
-const PRESETS = [
- {name:"🧾 출퇴근 가성비", v:{budMin:800,budMax:2200,km:50,days:5,road:"mix",uses:["출퇴근"],pax:"2",gao:2,econ:5,comfort:3,fun:1,rel:4,fuels:[],bodies:[],origin:"any",charge:"no"}},
- {name:"😎 가오가 먼저", v:{budMin:3000,budMax:5500,km:30,days:5,road:"mix",uses:["출퇴근"],pax:"2",gao:5,econ:2,comfort:3,fun:4,rel:2,fuels:[],bodies:[],origin:"any",charge:"no"}},
- {name:"🛣️ 장거리 출퇴근", v:{budMin:1800,budMax:3800,km:120,days:5,road:"hwy",uses:["출퇴근","장거리"],pax:"2",gao:3,econ:5,comfort:5,fun:1,rel:4,fuels:[],bodies:[],origin:"any",charge:"no"}},
- {name:"👨‍👩‍👧 패밀리", v:{budMin:2500,budMax:5000,km:30,days:7,road:"mix",uses:["가족","레저"],pax:"5",gao:3,econ:3,comfort:5,fun:1,rel:4,fuels:[],bodies:[],origin:"any",charge:"no"}},
- {name:"⚡ 전기차 입문", v:{budMin:2500,budMax:4500,km:50,days:5,road:"city",uses:["출퇴근"],pax:"2",gao:4,econ:5,comfort:4,fun:3,rel:3,fuels:["전기"],bodies:[],origin:"any",charge:"yes"}}
-];
+let stepIdx=0, done=false, hist=[];
 
-const $ = id => document.getElementById(id);
-const fmt = n => n.toLocaleString("ko-KR");
-const manwon = n => n >= 10000 ? (n/10000).toFixed(1).replace(/\.0$/,"")+"억" : fmt(Math.round(n))+"만";
-const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function activeSteps(){return STEPS.filter(s=>!s.cond||s.cond());}
 
-/* ---------- 컨트롤 생성 ---------- */
-function chipGroup(id, options, getter, onPick, multi){
-  const el = $(id); el.innerHTML = "";
-  options.forEach(([val,label])=>{
-    const b = document.createElement("button");
-    b.type="button"; b.className="chip"; b.textContent=label;
-    b.setAttribute("aria-pressed", String(getter(val)));
-    b.onclick = ()=>onPick(val);
-    el.appendChild(b);
+function showStep(){
+  const steps=activeSteps();
+  if(stepIdx>=steps.length){ finish(); return; }
+  done=false;
+  const st=steps[stepIdx];
+  $("prog").style.width=Math.round((stepIdx/(steps.length))*100)+"%";
+  $("back").hidden=stepIdx===0;
+  $("nextBar").hidden=!st.multi;
+  const sel=A[st.id];
+  const box=$("stepBox");
+  box.innerHTML=`<div class="step"><h1>${st.title}</h1><p class="sub">${st.sub||""}</p><div class="opts ${st.opts.length%2&&!st.multi&&st.opts.length<4?"one":""}" id="opts"></div></div>`;
+  const wrap=$("opts");
+  st.opts.forEach(o=>{
+    const [val,em,name,desc]=o;
+    const b=document.createElement("button"); b.className="opt"; b.type="button";
+    b.innerHTML=`<span class="em">${em}</span>${name}${desc?`<small>${desc}</small>`:""}`;
+    const on=()=>st.multi?(A[st.id]||[]).includes(val):A[st.id]===val;
+    b.setAttribute("aria-pressed",String(on()));
+    b.onclick=()=>{
+      if(st.multi){
+        let cur=A[st.id]||[]; cur=cur.includes(val)?cur.filter(x=>x!==val):[...cur,val]; A[st.id]=cur;
+        b.setAttribute("aria-pressed",String(on()));
+        $("nextBtn").disabled=cur.length===0;
+      } else {
+        A[st.id]=val; b.setAttribute("aria-pressed","true");
+        setTimeout(()=>{stepIdx++;showStep();},180);
+      }
+    };
+    wrap.appendChild(b);
   });
+  if(st.multi) $("nextBtn").disabled=!(sel&&sel.length);
+  window.scrollTo(0,0);
 }
-function toggleIn(arr,v){ return arr.includes(v) ? arr.filter(x=>x!==v) : [...arr,v]; }
+$("nextBtn").onclick=()=>{stepIdx++;showStep();};
+$("back").onclick=()=>{ if(stepIdx>0){stepIdx--;showStep();} };
 
-function buildControls(){
-  const presets = $("presets"); presets.innerHTML = "";
-  PRESETS.forEach(p=>{
-    const b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=p.name;
-    b.onclick=()=>{ S=Object.assign({},DEFAULTS,JSON.parse(JSON.stringify(p.v))); shown=5; syncAll(); };
-    presets.appendChild(b);
-  });
-  const sl = $("sliders"); sl.innerHTML="";
-  SLIDERS.forEach(d=>{
-    const f=document.createElement("div"); f.className="field";
-    f.innerHTML=`<div class="lbl"><span>${d.name}</span><output id="o-${d.k}"></output></div>
-      <input type="range" id="${d.k}" min="1" max="5" step="1">`;
-    sl.appendChild(f);
-  });
-  ["budMin","budMax","km",...SLIDERS.map(d=>d.k)].forEach(k=>{
-    $(k).addEventListener("input",e=>{
-      S[k]=+e.target.value;
-      if(k==="budMin" && S.budMin>S.budMax) S.budMax=S.budMin;
-      if(k==="budMax" && S.budMax<S.budMin) S.budMin=S.budMax;
-      shown=5; syncAll(false);
-    });
-  });
-}
-
-function syncAll(){
-  // sliders
-  ["budMin","budMax","km",...SLIDERS.map(d=>d.k)].forEach(k=>{ $(k).value=S[k]; });
-  $("o-budMin").textContent = manwon(S.budMin)+"원";
-  $("o-budMax").textContent = manwon(S.budMax)+"원";
-  $("o-km").textContent = S.km+" km";
-  SLIDERS.forEach(d=>{ $("o-"+d.k).textContent = `${S[d.k]} · ${d.lv[S[d.k]-1]}`; });
-
-  chipGroup("days",[[5,"주 5일"],[6,"주 6일"],[7,"매일"]],v=>S.days===v,v=>{S.days=v;shown=5;syncAll();});
-  chipGroup("road",[["city","시내"],["mix","섞임"],["hwy","고속"]],v=>S.road===v,v=>{S.road=v;shown=5;syncAll();});
-  chipGroup("uses",[["출퇴근","출퇴근"],["가족","가족·육아"],["레저","레저·캠핑"],["장거리","장거리 출장"]],v=>S.uses.includes(v),v=>{S.uses=toggleIn(S.uses,v);shown=5;syncAll();});
-  chipGroup("pax",[["2","1~2명"],["4","3~4명"],["5","5명 이상"]],v=>S.pax===v,v=>{S.pax=v;shown=5;syncAll();});
-  chipGroup("fuels",["가솔린","디젤","하이브리드","전기","LPG"].map(x=>[x,x]),v=>S.fuels.includes(v),v=>{S.fuels=toggleIn(S.fuels,v);shown=5;syncAll();});
-  chipGroup("bodies",["경차","소형·해치백","세단","SUV","미니밴","스포츠"].map(x=>[x,x]),v=>S.bodies.includes(v),v=>{S.bodies=toggleIn(S.bodies,v);shown=5;syncAll();});
-  chipGroup("origin",[["any","상관없음"],["국산","국산만"],["수입","수입만"]],v=>S.origin===v,v=>{S.origin=v;shown=5;syncAll();});
-  chipGroup("charge",[["yes","가능"],["no","불가/모름"]],v=>S.charge===v,v=>{S.charge=v;shown=5;syncAll();});
-
-  const monthKm = S.km*S.days*4.33;
-  $("summary").innerHTML = `한 달 약 <b>${fmt(Math.round(monthKm/10)*10)} km</b> · 1년 약 <b>${(monthKm*12/10000).toFixed(1)}만 km</b> 탑니다. ` +
-    (S.km>=80 ? "꽤 장거리라 <b>연비·승차감</b>이 체감 비용을 크게 좌우해요." :
-     S.km<=20 ? "주행이 적어서 연료비보다 <b>차값·보험·가오</b>가 더 중요해요." :
-     "연료비와 차값 균형을 같이 봐야 하는 구간이에요.");
-  try{ localStorage.setItem("usedcar-picker",JSON.stringify(S)); }catch(e){}
-  render();
+/* ---------- 답변 → 조건 ---------- */
+function buildState(){
+  S=JSON.parse(JSON.stringify(BASE));
+  const w=A.want||[];
+  const hi=k=>S[k]=5;
+  S.uses=[];
+  if(w.includes("gao")) hi("gao");
+  if(w.includes("commute")){hi("econ");S.uses.push("출퇴근");}
+  if(w.includes("fun")) hi("fun");
+  if(w.includes("rel")) hi("rel");
+  if(w.includes("comfort")) hi("comfort");
+  if(w.includes("family")){S.uses.push("가족");S.comfort=Math.max(S.comfort,4);}
+  const f=[]; if(w.includes("ev")) f.push("전기"); if(w.includes("hybrid")) f.push("하이브리드");
+  S.fuels=f;
+  S.km=+(A.km||40);
+  if(S.km>=80){S.uses.push("장거리");S.road="hwy";S.econ=Math.max(S.econ,4);S.comfort=Math.max(S.comfort,4);}
+  const [lo,hi2]=(A.bud||"2000,4000").split(",").map(Number); S.budMin=lo;S.budMax=hi2;
+  S.pax=A.pax||"2"; S.origin=A.origin||"any"; S.charge=A.charge||"no";
 }
 
 /* ---------- 추천 계산 ---------- */
@@ -422,17 +371,29 @@ function render(){
   $("more").hidden = res.length<=shown;
 }
 
-/* ---------- 이벤트 ---------- */
-$("more").onclick=()=>{shown+=5;render();};
-$("reset").onclick=()=>{S=Object.assign({},DEFAULTS);shown=5;syncAll();};
-$("goResults").onclick=()=>$("results").scrollIntoView({behavior:"smooth"});
 
-try{
-  const saved=JSON.parse(localStorage.getItem("usedcar-picker")||"null");
-  if(saved && typeof saved==="object") S=Object.assign({},DEFAULTS,saved);
-}catch(e){}
-buildControls();
-syncAll();
+/* ---------- 최종 결과 ---------- */
+function finish(){
+  done=true; buildState();
+  $("prog").style.width="100%"; $("back").hidden=false; $("nextBar").hidden=true;
+  const w=A.want||[];
+  const names={gao:"가오",commute:"출퇴근 가성비",ev:"전기차",hybrid:"하이브리드",family:"패밀리",fun:"달리는 재미",rel:"신뢰성",comfort:"승차감"};
+  const monthKm=S.km*S.days*4.33;
+  $("stepBox").innerHTML=`<div class="step" style="padding-bottom:40px">
+    <h1>🎉 최종 추천</h1>
+    <div class="mine">${w.map(x=>names[x]).join(" · ")} / 하루 ${S.km}km(월 약 ${fmt(Math.round(monthKm/10)*10)}km) / 예산 ${manwon(S.budMin)}~${manwon(S.budMax)}원</div>
+    <div class="count" id="count"></div><div id="list"></div>
+    <button class="more" id="more" hidden>다음 5대 더 보기</button>
+    <button class="more" id="restart" style="border-style:solid">🔄 처음부터 다시</button>
+    <p class="note">※ 가격은 최근 중고 시장의 대략적인 범위(만원) 기준 참고값이에요. 실제 매물은 연식·주행거리·옵션에 따라 크게 달라지니 엔카·K Car 등에서 확인하세요. 연료비는 휘발유 1,680원 / 경유 1,520원 / LPG 1,050원 / 전기 집·회사 170원, 외부 380원(kWh) 기준 추정입니다.</p></div>`;
+  $("more").onclick=()=>{shown+=5;render();};
+  $("restart").onclick=()=>{A={};stepIdx=0;shown=5;showStep();};
+  shown=5; render(); window.scrollTo(0,0);
+}
+// 뒤로가기: 결과 화면에서는 마지막 질문으로
+$("back").onclick=()=>{ if(done){stepIdx=activeSteps().length-1;showStep();} else if(stepIdx>0){stepIdx--;showStep();} };
+
+showStep();
 </script>
 </body>
 </html>
