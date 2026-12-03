@@ -67,6 +67,9 @@ input[type=range]{width:100%;accent-color:var(--accent);height:28px;margin:0}
 .next button{display:block;width:100%;max-width:728px;margin:0 auto;padding:15px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:700;cursor:pointer;font-family:inherit}
 .next button:disabled{opacity:.4}
 .num{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:17px;font-family:inherit}
+.photo{margin:12px 0 0;padding:10px 14px 8px;border-radius:12px;background:var(--bg);text-align:center}
+.photo svg{max-width:300px;margin:0 auto}
+.photolink{font-size:13px;color:var(--accent);font-weight:600;text-decoration:none}
 .mine{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 6px}
 /* results */
 #results h2.title{font-size:20px;margin:26px 0 4px}
@@ -390,6 +393,7 @@ function render(){
         <div class="car-title"><h3>${c.n.startsWith(c.b)?c.n:c.b+" "+c.n}</h3><div class="sub">${c.y}년식 · ${c.f} · ${c.s}인승</div></div>
         <div class="score"><b>${Math.round(r.score)}</b><span>궁합 점수</span></div>
       </div>
+      <div class="photo">${carSVG(c)}<a class="photolink" target="_blank" rel="noopener" href="https://search.naver.com/search.naver?where=image&query=${encodeURIComponent((c.n.startsWith(c.b)?c.n:c.b+" "+c.n)+" 중고차")}">📷 실제 사진 보기 ↗</a></div>
       <div class="price">${manwon(c.p[0])} ~ ${manwon(c.p[1])}원 <small>· ${r.priceTag}</small></div>
       <div class="tags"><span class="tag">${c.o}</span><span class="tag">${c.t}</span><span class="tag">${c.f}</span></div>
       <div class="cost">월 예상 유지비 <b>약 ${Math.round(r.total)}만원</b><br>
@@ -406,6 +410,28 @@ function render(){
 }
 
 
+
+/* ---------- 차 일러스트 (차종별 실루엣, 연료별 색) ---------- */
+const SHAPES={
+ "세단":{b:"M10 72 L10 62 Q12 54 30 52 L62 48 Q80 26 112 26 L150 26 Q174 28 188 48 L214 52 Q232 56 232 66 L232 72 Z",w:"M70 48 Q86 32 112 32 L148 32 Q166 34 178 48 Z"},
+ "SUV":{b:"M10 72 L10 56 Q12 48 28 46 L50 44 L64 24 L184 24 Q200 26 206 44 L224 48 Q236 52 236 66 L236 72 Z",w:"M70 42 L78 30 L182 30 Q192 32 196 42 Z"},
+ "경차":{b:"M28 72 L28 52 Q30 44 46 42 L62 22 L168 22 L188 42 Q206 46 210 56 L210 72 Z",w:"M70 40 L80 28 L164 28 L178 40 Z"},
+ "미니밴":{b:"M8 72 L8 50 Q10 42 26 40 L48 22 L196 22 Q214 24 220 44 L234 50 L234 72 Z",w:"M54 40 L62 28 L192 28 Q204 30 208 40 Z"},
+ "스포츠":{b:"M8 72 L8 64 Q12 58 34 56 L76 50 Q100 34 132 34 L158 36 Q182 42 198 54 L230 60 Q238 64 238 72 Z",w:"M92 48 Q108 38 132 38 L152 40 Q168 44 178 52 Z"},
+ "소형·해치백":{b:"M16 72 L16 54 Q18 46 34 44 L58 40 Q70 24 100 24 L150 24 Q176 26 198 46 L222 52 Q230 58 230 72 Z",w:"M70 40 Q80 29 100 29 L148 29 Q166 31 182 44 Z"}
+};
+const FUEL_COLOR={"전기":"#2b7bff","하이브리드":"#1fa971","디젤":"#8a6d4b","LPG":"#d8892b","가솔린":"#8d96a5"};
+function carSVG(c){
+  const sh=SHAPES[c.t]||SHAPES["세단"], col=FUEL_COLOR[c.f]||"#8d96a5";
+  const wx=c.t==="스포츠"?[62,184]:[62,182];
+  return `<svg viewBox="0 0 246 96" role="img" aria-label="${c.n} 일러스트" style="width:100%;height:auto;display:block">
+    <ellipse cx="123" cy="88" rx="104" ry="5" fill="rgba(0,0,0,.14)"/>
+    <path d="${sh.b}" fill="${col}"/>
+    <path d="${sh.w}" fill="rgba(255,255,255,.62)"/>
+    <rect x="10" y="64" width="8" height="5" rx="2" fill="#ffd66b" opacity=".9"/>
+    ${wx.map(x=>`<circle cx="${x}" cy="74" r="14" fill="#1b1e24"/><circle cx="${x}" cy="74" r="6.5" fill="#c9ced6"/>`).join("")}
+  </svg>`;
+}
 /* ---------- 최종 결과 ---------- */
 function finish(){
   done=true; buildState();
